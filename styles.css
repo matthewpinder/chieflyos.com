@@ -579,6 +579,8 @@ html.js .reveal.in { opacity: 1; transform: none; }
 }
 .essay .eyebrow, .essay h1, .essay h2, .essay p { text-align: left; }
 .essay h1 { text-wrap: balance; }
+/* Let contact addresses wrap at narrow widths and larger text sizes. */
+.privacy-policy { overflow-wrap: anywhere; }
 .essay h2 {
   margin: 2.4em 0 0;
   font-family: var(--serif);
