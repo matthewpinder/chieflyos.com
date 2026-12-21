@@ -1,15 +1,6 @@
-// Runs before first paint. Marks the page as scripted, and shows the start-up screen
-// on the first visit of a browser session (never with reduced motion).
+// Runs before first paint. Marks the page as scripted.
+// Content stays visible even if a later script fails. The old first-visit
+// start-up overlay is gone so the headline, demo, and form are usable at once.
 (function () {
-  var root = document.documentElement;
-  root.classList.add("js");
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var seen = true;
-  try {
-    seen = window.sessionStorage.getItem("chiefly-boot") === "1";
-    window.sessionStorage.setItem("chiefly-boot", "1");
-  } catch (e) {
-    seen = true;
-  }
-  if (!reduce && !seen) root.classList.add("booting");
+  document.documentElement.classList.add("js");
 })();

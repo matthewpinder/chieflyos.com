@@ -4,12 +4,12 @@ The waitlist site for **Chiefly**. Plain HTML, CSS and JavaScript: no framework,
 
 ## Files
 
-- `index.html`: the homepage copy, including the price section, the Receipts section, the ask-before demo, and a note from Matthew, signed Matthew.
-- `paper/index.html`: placeholder for the philosophy paper (`/paper`).
+- `index.html`: the homepage copy, including the email demo, the privacy boundary, pricing, and a note from Matthew, signed Matthew.
+- `paper/index.html`: status page for the philosophy paper (`/paper/`). The paper is not public yet.
 - `llms.txt`: a short description for answer engines. Outcomes only.
 - `styles.css`: the look (colours and easing at the top).
 - `app.js`: the mark, the scroll effects and the sign-up form.
-- `boot.js`: decides whether to play the start-up screen (first visit per browser session, never with reduced motion).
+- `boot.js`: marks the page as scripted. Content stays visible if a later script fails. There is no start-up overlay.
 - `img/`: the C mark (`chiefly-mark.svg`) and favicons. The share image is `og-card.png` (1200×630) at the site root.
 - `sitemap.xml`: the public pages. `robots.txt` points at it.
 - `fonts/`: Inter (SIL Open Font License, `OFL.txt`), served from this site.
@@ -98,21 +98,23 @@ Existing insert policies cover the new columns. Sign-ups are a direct insert. Th
 
 The price section is “Launch prices won’t go back down.” First 100 buyers: Regular $199 / Student $69. After that: Regular $299 / Student $99. The same line appears wherever a price appears. There is no buy button. The waitlist does not reserve the first-100 price.
 
-The ask-before demo is `#boundary`. It is a sample request, “Send the follow-up email to Sam?”, with Approve, Refuse, and Reset. Nothing is sent. It does not use the network.
+The ask-before demo is `#boundary`. It is a sample request, “Send the follow-up email to Sam?”, with Approve, Refuse, and Reset. Approve says “Approved in this demo. No email was sent.” Nothing is sent. It does not use the network.
 
-“How install works” is the four steps under the hero. It describes the path. It is not a download button, and it does not link to `/download` while that page is hidden.
+“How install will work” sits lower on the homepage. It describes the path. It is not a download button, and it does not link to `/download/` while that page is hidden.
 
-Timing on the page is “Coming this December”. The line sits above each waitlist form. There is no date and no countdown. `launchWhen()` in `app.js` leaves any countdown node blank.
+Timing on the page is “Launching soon. Waitlist first.” There is no date and no countdown. `launchWhen()` in `app.js` leaves any countdown node blank. Joining is free and does not lock in a price.
 
 After someone joins, the thank-you says “You’re on the list. We’ll tell you when it opens.” It does not show how many spots are left, and it does not say the first 100 keep a price.
 
 `testimonials.js` is the only place quotes go. The list is empty. The homepage section stays hidden until an item has both a `quote` and a `name` from a real person. Do not invent either.
 
-`/rename` is a meta refresh to the homepage, so an old link does not 404. It is not in the menu or the footer. `/local-chatgpt-alternative` is the same kind of refresh, to `/on-your-computer` (“Your AI, on your computer”). The old share images for those two URLs are gone.
+`/rename` is a meta refresh to the homepage, so an old link does not 404. It is not in the menu or the footer. `/local-chatgpt-alternative` is the same kind of refresh, to `/on-your-computer/` (“What works offline, and what needs a connection”). The old share images for those two URLs are gone.
 
-`/paper` is a coming-soon page for the philosophy paper, which is with a professor for review. Its form is tagged `utm_content=paper`.
+`/paper/` is a status page for the philosophy paper, which is with a professor for review. Its form is tagged `utm_content=paper`. The sitemap leaves this placeholder out until there is a paper to read.
 
-`/vision` is where Chiefly is going. No dates. It is public. The logo menu includes Vision. `/leave` is the right to leave: export, then uninstall. It stays off the menu until launch.
+`/vision/` is where Chiefly is going. No dates. It is public. The logo menu includes Vision. `/leave/` is the right to leave: export, then uninstall. It stays off the menu until launch.
+
+Public directory URLs use a trailing slash in canonicals, Open Graph URLs, the sitemap, and internal links. Internal waitlist links do not add `utm_source=seo`.
 
 ## The LAUNCH flag
 
@@ -148,3 +150,9 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000.
+
+Browser regression tests need `playwright-core` and Chrome or Chromium. They mock every waitlist submission and never call the live endpoint.
+
+```sh
+CHROMIUM_PATH=/usr/bin/google-chrome node --test --test-concurrency=1 test/privacy-mobile.test.cjs test/site.test.cjs
+```

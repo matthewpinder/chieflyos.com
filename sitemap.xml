@@ -2,29 +2,34 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://chieflyos.com/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/private-ai-assistant</loc>
+    <loc>https://chieflyos.com/private-ai-assistant/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/on-your-computer</loc>
+    <loc>https://chieflyos.com/on-your-computer/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/ai-assistant-for-students</loc>
+    <loc>https://chieflyos.com/ai-assistant-for-students/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/asks-before-it-acts</loc>
+    <loc>https://chieflyos.com/asks-before-it-acts/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/paper</loc>
+    <loc>https://chieflyos.com/changelog/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/changelog</loc>
+    <loc>https://chieflyos.com/privacy/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
-    <loc>https://chieflyos.com/privacy</loc>
-  </url>
-  <url>
-    <loc>https://chieflyos.com/vision</loc>
+    <loc>https://chieflyos.com/vision/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
 </urlset>
