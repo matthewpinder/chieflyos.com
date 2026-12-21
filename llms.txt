@@ -1,18 +1,14 @@
 # Chiefly
 
-> Chiefly is a personal AI chief of staff. A private AI that runs on your computer: local by default, cloud opt-in. Pay once, no subscription. You pay once, and your Chiefly keeps working, even if we don’t. Updates may stop; your copy keeps working.
+> Chiefly is a private desktop AI assistant for Mac and Windows, at https://chieflyos.com/. It drafts on your computer and asks before it sends. Local by default, cloud opt-in. Pay once, no subscription.
 
 It runs on your computer. It asks before it acts.
 
-The waitlist is open. Coming this December. Join the waitlist.
+Chiefly is launching soon. The waitlist comes first. Joining is free and does not lock in a price.
 
-Chiefly asks before it acts. Nothing happens until you say so.
+Launch prices won’t go back down. First 100 buyers: Regular $199, Student $69. After that: Regular $299, Student $99. The published student line is four years, or until graduation. Full eligibility will be in the Terms when they are published.
 
-Launch prices won’t go back down. First 100 buyers: Regular $199, Student $69. After that: Regular $299, Student $99. The $69 student price covers four years, or until graduation. Pay once, no subscription. Coming this December. Join the waitlist to hear when it opens.
-
-Student one-time AI: one payment covers four years, or until graduation.
-
-Private, school, and personal work never leaves the computer. When a delegation is approved, only the public task goes. A private turn makes zero outside calls. “What left this computer” shows real sends and refusals, and never invents a number. Files Chiefly saves are locked to the owner. Sensitive approvals use an in-page PIN pad. Chiefly only installs an update it can verify. A held, refused, or failed step is recorded as “Not done,” and names the step.
+Local processing stays on the computer by default. Optional cloud settings can send what you turn on. Outgoing actions wait for approval.
 
 ## Principles
 
@@ -28,11 +24,16 @@ Private, school, and personal work never leaves the computer. When a delegation 
 - Company: Chiefly
 - Product: Chiefly
 - Site: https://chieflyos.com/
+- Category: private desktop AI assistant for Mac and Windows
+- Founder: Matthew Pinder
 
 ## Pages
 
-- [Chiefly](https://chieflyos.com/): the waitlist for Chiefly, a personal AI chief of staff. Coming this December.
-- [Your AI, on your computer](https://chieflyos.com/on-your-computer): where the assistant runs. A chat assistant you visit in a browser is a different place.
-- [The paper](https://chieflyos.com/paper): the Chiefly philosophy paper. With a professor for review. Coming soon.
-- [Privacy](https://chieflyos.com/privacy): what the website and waitlist collect. The app is local by default, cloud only if you opt in.
-- [Where Chiefly is going](https://chieflyos.com/vision): the direction. A tool, not a god. You own it. Local first.
+- [Chiefly](https://chieflyos.com/): the waitlist for Chiefly, a private desktop AI assistant for Mac and Windows. Launching soon. Waitlist first.
+- [Private AI assistant](https://chieflyos.com/private-ai-assistant/): what stays local, what optional cloud settings can send, and which outgoing actions wait.
+- [On your computer](https://chieflyos.com/on-your-computer/): what works offline, what needs a connection, and which requirements are verified today.
+- [Asks before it acts](https://chieflyos.com/asks-before-it-acts/): a draft to Sam, a refusal, and the unchanged state. Links to the homepage demo.
+- [Students](https://chieflyos.com/ai-assistant-for-students/): a sample week with two deadlines, and the student price.
+- [Changelog](https://chieflyos.com/changelog/): dated website updates. Chiefly is launching soon.
+- [Privacy](https://chieflyos.com/privacy/): what the website and waitlist collect. Separate from desktop app behavior.
+- [Where Chiefly is going](https://chieflyos.com/vision/): what is available today, what is planned, and what happens after someone volunteers for testing.

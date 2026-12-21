@@ -22,23 +22,10 @@ const PAST = [92, 86, 76];
 const DOT_DIM = [126, 154, 134];
 const DOT_LIT = [45, 90, 61];
 
-// ---------- start-up screen ----------
+// Content is visible without a start-up overlay. Mark the page ready at once.
 function startUp() {
-  const ready = () => requestAnimationFrame(() => root.classList.add("ready"));
-  if (!root.classList.contains("booting")) return ready();
-  let over = false;
-  const end = () => {
-    if (over) return;
-    over = true;
-    clearTimeout(timer);
-    for (const ev of SKIP) removeEventListener(ev, end);
-    root.classList.add("boot-out");
-    setTimeout(() => root.classList.remove("booting", "boot-out"), 420);
-    ready();
-  };
-  const SKIP = ["keydown", "pointerdown", "wheel", "touchstart"];
-  const timer = setTimeout(end, 1500);
-  for (const ev of SKIP) addEventListener(ev, end, { passive: true });
+  root.classList.remove("booting", "boot-out");
+  root.classList.add("ready");
 }
 
 // ---------- the mark ----------
@@ -357,16 +344,34 @@ async function join(email, source, form) {
   }
 }
 
+function isLaunched() {
+  try {
+    if (typeof LAUNCH !== "undefined" && LAUNCH) return true;
+  } catch (e) {}
+  return document.documentElement.classList.contains("launched");
+}
+
 function setNavJoined() {
+  if (isLaunched()) return;
   const link = document.querySelector(".nav .btn");
   if (!link) return;
   link.textContent = "You’re on the list";
+}
+
+function clearBusy() {
+  busy = false;
+  for (const f of forms) {
+    f.button.disabled = false;
+    f.button.textContent = f.label;
+    f.form.removeAttribute("aria-busy");
+  }
 }
 
 function showDone(text) {
   rememberJoined();
   setNavJoined();
   for (const f of forms) f.finish(text);
+  clearBusy();
 }
 
 function waitlist(form) {
@@ -385,13 +390,18 @@ function waitlist(form) {
 
   const finish = (text) => {
     row.hidden = true;
+    const emailLabel = form.querySelector(".wl-label");
+    if (emailLabel) emailLabel.hidden = true;
     if (fine) fine.hidden = true;
     if (build) build.hidden = true;
     if (platform) platform.hidden = true;
+    const fallback = form.querySelector(".wl-fallback");
+    if (fallback) fallback.hidden = true;
     msg.className = "wl-msg ok";
     msg.tabIndex = -1;
     msg.textContent = text;
     if (share) share.hidden = false;
+    form.removeAttribute("aria-busy");
   };
   const fail = (text, invalid) => {
     if (invalid) input.setAttribute("aria-invalid", "true");
@@ -464,19 +474,19 @@ function waitlist(form) {
     }
     button.textContent = "Joining…";
     msg.textContent = "";
-    const result = await join(email, form.dataset.source, form);
-    busy = false;
+    let result = "error";
+    try {
+      result = await join(email, form.dataset.source, form);
+    } catch (e) {
+      result = "error";
+    }
     if (result === "done" || result === "dup") {
       showDone(SAY[result]);
       msg.focus({ preventScroll: true });
       return;
     }
-    for (const f of forms) {
-      f.button.disabled = false;
-      f.button.textContent = f.label;
-      f.form.removeAttribute("aria-busy");
-    }
-    fail(SAY[result], result === "bad");
+    clearBusy();
+    fail(SAY[result] || SAY.error, result === "bad");
     input.focus();
   });
 }
@@ -502,7 +512,7 @@ function askDemo() {
     reset.focus();
   };
 
-  approve.addEventListener("click", () => choose("Approved. Sent.", "sent"));
+  approve.addEventListener("click", () => choose("Approved in this demo. No email was sent.", "sent"));
   refuse.addEventListener("click", () => choose("Refused. Nothing sent. All clear.", "clear"));
   reset.addEventListener("click", () => {
     result.textContent = "";
@@ -549,7 +559,7 @@ function siteMenu() {
   });
 }
 
-// Timing copy is "Coming this December", in the HTML.
+// Timing copy is "Launching soon. Waitlist first.", in the HTML.
 // Any countdown node is left blank. There is no date to count toward.
 function launchWhen() {
   document.querySelectorAll("[data-launch-left]").forEach((n) => {
@@ -597,7 +607,14 @@ siteMenu();
 launchWhen();
 quotes();
 document.querySelectorAll("form.wl").forEach(waitlist);
-if (hasJoined()) showDone(SAY.done);
+if (hasJoined()) {
+  if (isLaunched()) {
+    rememberJoined();
+    for (const f of forms) f.finish(SAY.done);
+  } else {
+    showDone(SAY.done);
+  }
+}
 reveals();
 
 const reactors = new Map();
