@@ -2,8 +2,8 @@
 
 // Sign-ups go to the waitlist table. This is the publishable key: it can only add an email.
 // Nobody can read, change or delete the list with it (row-level security, insert only).
-const WAITLIST_URL = "https://bxnavqtqcyrwmhqxjozo.supabase.co/rest/v1/waitlist";
-const WAITLIST_KEY = "sb_publishable_I_EwFefK-abwVLJJj0lPzQ_aWjRVuUL";
+const WAITLIST_URL = "https://lvypvstiaqwjtprhjmdo.supabase.co/rest/v1/waitlist";
+const WAITLIST_KEY = "sb_publishable_I2SqefcoVOu-qHRmzTexhw_2ClL2aTR";
 
 const root = document.documentElement;
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,37 +16,27 @@ const ramp = (a, b, v) => {
 };
 const rgb = (a, b, t) => `rgb(${Math.round(mix(a[0], b[0], t))},${Math.round(mix(a[1], b[1], t))},${Math.round(mix(a[2], b[2], t))})`;
 
-const DIM = [58, 58, 60];
-const LIT = [245, 245, 247];
-const PAST = [134, 134, 139];
+const DIM = [110, 103, 92];
+const LIT = [26, 26, 26];
+const PAST = [92, 86, 76];
+const DOT_DIM = [126, 154, 134];
+const DOT_LIT = [45, 90, 61];
 
-// ---------- start-up screen ----------
+// Content is visible without a start-up overlay. Mark the page ready at once.
 function startUp() {
-  const ready = () => requestAnimationFrame(() => root.classList.add("ready"));
-  if (!root.classList.contains("booting")) return ready();
-  let over = false;
-  const end = () => {
-    if (over) return;
-    over = true;
-    clearTimeout(timer);
-    for (const ev of SKIP) removeEventListener(ev, end);
-    root.classList.add("boot-out");
-    setTimeout(() => root.classList.remove("booting", "boot-out"), 420);
-    ready();
-  };
-  const SKIP = ["keydown", "pointerdown", "wheel", "touchstart"];
-  const timer = setTimeout(end, 1500);
-  for (const ev of SKIP) addEventListener(ev, end, { passive: true });
+  root.classList.remove("booting", "boot-out");
+  root.classList.add("ready");
 }
 
 // ---------- the mark ----------
-// Drawn on a 400×400 space. power 0 = the J in dim grey, 1 = white stroke and a lit cyan stop.
+// Drawn on a 400×400 space. power 0 = a quiet ink C, 1 = near-black stroke and a deep green stop.
 class Reactor {
   constructor(canvas, power) {
     this.canvas = canvas;
     this.g = canvas.getContext("2d");
     this.power = power;
-    this.live = canvas.hasAttribute("data-live") && !reduce;
+    // The analog mark does not pulse. data-live used to breathe a glow.
+    this.live = false;
     this.visible = false;
     this.raf = 0;
     this.last = 0;
@@ -73,6 +63,20 @@ class Reactor {
     if (!this.raf) this.draw(performance.now(), 0);
   }
 
+  // One soft light-up, then stop. No loop, so it does not keep painting.
+  ignite(to, ms = 1500) {
+    const from = this.power;
+    const start = performance.now();
+    const step = (now) => {
+      const t = clamp((now - start) / ms);
+      const e = t * t * (3 - 2 * t);
+      this.power = mix(from, to, e);
+      this.draw(now, 0);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   run() {
     const go = this.live && this.visible && !document.hidden;
     if (go && !this.raf) {
@@ -84,11 +88,11 @@ class Reactor {
   tick(t) {
     const dt = Math.min(64, t - this.last);
     this.last = t;
-    this.draw(t, dt);
+    this.draw();
     this.raf = this.live && this.visible && !document.hidden ? requestAnimationFrame(this.tick) : 0;
   }
 
-  draw(t) {
+  draw() {
     const { g, canvas, power: p } = this;
     const s = canvas.width / 400;
     g.setTransform(s, 0, 0, s, 0, 0);
@@ -98,18 +102,6 @@ class Reactor {
     const k = 5.15;
     const ox = 200 - 32 * k;
     const oy = 200 - 32 * k;
-    const breathe = 1 + 0.045 * Math.sin((t / 4800) * Math.PI * 2) * (this.live ? lit : 0);
-    const sx = ox + 21 * k;
-    const sy = oy + 56 * k;
-    const glow = 72 * breathe;
-    const grad = g.createRadialGradient(sx, sy, 0, sx, sy, glow);
-    grad.addColorStop(0, `rgba(224,248,255,${(0.55 * lit).toFixed(3)})`);
-    grad.addColorStop(0.22, `rgba(56,214,255,${(0.28 * lit).toFixed(3)})`);
-    grad.addColorStop(1, "rgba(56,214,255,0)");
-    g.fillStyle = grad;
-    g.beginPath();
-    g.arc(sx, sy, glow, 0, Math.PI * 2);
-    g.fill();
 
     g.save();
     g.translate(ox, oy);
@@ -119,15 +111,16 @@ class Reactor {
     g.lineWidth = 7;
     g.strokeStyle = rgb(DIM, LIT, lit);
     g.beginPath();
-    g.moveTo(14, 16);
-    g.lineTo(48, 16);
-    g.moveTo(40, 16);
-    g.lineTo(40, 38);
-    g.bezierCurveTo(40, 49, 32, 56, 21, 56);
+    g.moveTo(48, 16);
+    g.lineTo(33, 16);
+    g.bezierCurveTo(22, 16, 14, 23, 14, 34);
+    g.lineTo(14, 38);
+    g.bezierCurveTo(14, 49, 22, 56, 33, 56);
+    g.lineTo(44, 56);
     g.stroke();
-    g.fillStyle = `rgba(56,214,255,${mix(0.2, 1, lit).toFixed(3)})`;
+    g.fillStyle = rgb(DOT_DIM, DOT_LIT, lit);
     g.beginPath();
-    g.arc(21, 56, 5.5, 0, Math.PI * 2);
+    g.arc(44, 56, 5.5, 0, Math.PI * 2);
     g.fill();
     g.restore();
   }
@@ -213,20 +206,17 @@ function reveals() {
 // ---------- waitlist ----------
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SAY = {
-  done: "You’re on the list. We’ll be in touch.",
+  done: "You’re on the list. We’ll tell you when it opens.",
   dup: "You’re already on the list. We’ll be in touch.",
   empty: "Add your email to join.",
   bad: "That email doesn’t look right.",
   error: "Something went wrong. Please try again.",
 };
 
-const JOINED_KEY = "jarvis-joined";
+const JOINED_KEY = "chiefly-joined";
+const SHARE_URL = "https://chieflyos.com/?utm_source=referral";
 const forms = [];
 let busy = false;
-
-function headlineVariant() {
-  return document.documentElement.dataset.headline === "2" ? "2" : "1";
-}
 
 function rememberJoined() {
   try { localStorage.setItem(JOINED_KEY, "1"); } catch (e) {}
@@ -236,51 +226,182 @@ function hasJoined() {
   try { return localStorage.getItem(JOINED_KEY) === "1"; } catch (e) { return false; }
 }
 
-async function join(email, source) {
+// Columns added for the marketing start. Sign-ups still succeed if they
+// are not in the table yet: a missing column comes back as PGRST204.
+const OPTIONAL_COLUMNS = ["utm_medium", "utm_campaign", "referrer", "platform", "build_with_me"];
+const PLATFORMS = ["mac", "windows", "both"];
+
+function campaignField(name) {
   try {
-    const res = await fetch(WAITLIST_URL, {
-      method: "POST",
-      headers: { apikey: WAITLIST_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ email, source }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
-    });
-    if (res.ok) return "done";
-    const body = await res.json().catch(() => ({}));
-    if (res.status === 409 || body.code === "23505") return "dup";
-    if (body.code === "23514") return "bad";
-    return "error";
+    const value = new URLSearchParams(location.search).get(name);
+    if (!value) return "";
+    return value.trim().slice(0, 200);
+  } catch (e) {
+    return "";
+  }
+}
+
+function taggedField(form, name) {
+  if (form && name === "utm_content" && form.dataset.utmContent) {
+    return form.dataset.utmContent.trim().slice(0, 200);
+  }
+  return campaignField(name);
+}
+
+// Origin and path only. Query strings can carry tokens, so they are left off.
+function referrerField() {
+  try {
+    const raw = document.referrer;
+    if (!raw) return "";
+    const url = new URL(raw);
+    return (url.origin + url.pathname).slice(0, 500);
+  } catch (e) {
+    return "";
+  }
+}
+
+function attribution(form) {
+  const row = {};
+  for (const name of ["utm_source", "utm_medium", "utm_campaign", "utm_content"]) {
+    const value = taggedField(form, name);
+    if (value) row[name] = value;
+  }
+  const referrer = referrerField();
+  if (referrer) row.referrer = referrer;
+  return row;
+}
+
+function platformField(form) {
+  const picked = form.querySelector(".platform input:checked");
+  if (!picked) return "";
+  const value = picked.value;
+  return PLATFORMS.includes(value) ? value : "";
+}
+
+function missingColumn(body) {
+  if (!body) return "";
+  const message = String(body.message || "");
+  if (body.code === "PGRST204") {
+    const found = message.match(/Could not find the '([^']+)' column/);
+    return found ? found[1] : "*";
+  }
+  if (body.code === "42703") {
+    const found = message.match(/column "([^"]+)"/);
+    return found ? found[1] : "*";
+  }
+  return "";
+}
+
+async function postWaitlist(row) {
+  const res = await fetch(WAITLIST_URL, {
+    method: "POST",
+    headers: { apikey: WAITLIST_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
+  });
+  if (res.ok) return { status: "done" };
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 409 || body.code === "23505") return { status: "dup" };
+  if (body.code === "23514") return { status: "bad" };
+  return { status: "error", body };
+}
+
+function dropMissing(row, missing) {
+  if (missing === "*") {
+    let dropped = false;
+    for (const key of OPTIONAL_COLUMNS) {
+      if (key in row) {
+        delete row[key];
+        dropped = true;
+      }
+    }
+    return dropped;
+  }
+  if (!OPTIONAL_COLUMNS.includes(missing) || !(missing in row)) return false;
+  delete row[missing];
+  return true;
+}
+
+function buildWithMe(form) {
+  const box = form && form.querySelector('input[name="build_with_me"]');
+  return !!(box && box.checked);
+}
+
+async function join(email, source, form) {
+  const row = { email, source, ...attribution(form) };
+  const platform = platformField(form);
+  if (platform) row.platform = platform;
+  if (buildWithMe(form)) row.build_with_me = true;
+  try {
+    let result = await postWaitlist(row);
+    for (let tries = 0; result.status === "error" && tries < OPTIONAL_COLUMNS.length; tries++) {
+      if (!dropMissing(row, missingColumn(result.body))) break;
+      result = await postWaitlist(row);
+    }
+    return result.status;
   } catch {
     return "error";
   }
 }
 
+function isLaunched() {
+  try {
+    if (typeof LAUNCH !== "undefined" && LAUNCH) return true;
+  } catch (e) {}
+  return document.documentElement.classList.contains("launched");
+}
+
 function setNavJoined() {
+  if (isLaunched()) return;
   const link = document.querySelector(".nav .btn");
   if (!link) return;
   link.textContent = "You’re on the list";
+}
+
+function clearBusy() {
+  busy = false;
+  for (const f of forms) {
+    f.button.disabled = false;
+    f.button.textContent = f.label;
+    f.form.removeAttribute("aria-busy");
+  }
 }
 
 function showDone(text) {
   rememberJoined();
   setNavJoined();
   for (const f of forms) f.finish(text);
+  clearBusy();
 }
 
 function waitlist(form) {
   const input = form.querySelector(".field");
   const trap = form.querySelector(".hp");
-  const button = form.querySelector("button");
+  const button = form.querySelector("button.btn");
   const row = form.querySelector(".wl-row");
   const msg = form.querySelector(".wl-msg");
   const fine = form.querySelector(".fine");
+  const build = form.querySelector(".build");
+  const platform = form.querySelector(".platform");
+  const share = form.querySelector(".share");
+  const shareBtn = form.querySelector(".share-btn");
+  const shareNote = form.querySelector(".share-note");
   const label = button.textContent;
 
   const finish = (text) => {
     row.hidden = true;
+    const emailLabel = form.querySelector(".wl-label");
+    if (emailLabel) emailLabel.hidden = true;
     if (fine) fine.hidden = true;
+    if (build) build.hidden = true;
+    if (platform) platform.hidden = true;
+    const fallback = form.querySelector(".wl-fallback");
+    if (fallback) fallback.hidden = true;
     msg.className = "wl-msg ok";
     msg.tabIndex = -1;
     msg.textContent = text;
+    if (share) share.hidden = false;
+    form.removeAttribute("aria-busy");
   };
   const fail = (text, invalid) => {
     if (invalid) input.setAttribute("aria-invalid", "true");
@@ -290,6 +411,30 @@ function waitlist(form) {
   };
 
   forms.push({ form, button, label, finish });
+
+  if (shareBtn) {
+    shareBtn.addEventListener("click", async () => {
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(SHARE_URL);
+          copied = true;
+        }
+      } catch (e) {}
+      if (!copied) {
+        const area = document.createElement("textarea");
+        area.value = SHARE_URL;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.left = "-9999px";
+        form.append(area);
+        area.select();
+        try { copied = document.execCommand("copy"); } catch (e) {}
+        area.remove();
+      }
+      if (shareNote) shareNote.textContent = copied ? "Link copied." : SHARE_URL;
+    });
+  }
 
   input.addEventListener("input", () => {
     if (!input.hasAttribute("aria-invalid")) return;
@@ -329,41 +474,169 @@ function waitlist(form) {
     }
     button.textContent = "Joining…";
     msg.textContent = "";
-    // Same table and body as before. The source gains "-1" or "-2" so sign-ups show which headline they saw.
-    const result = await join(email, `${form.dataset.source}-${headlineVariant()}`);
-    busy = false;
+    let result = "error";
+    try {
+      result = await join(email, form.dataset.source, form);
+    } catch (e) {
+      result = "error";
+    }
     if (result === "done" || result === "dup") {
       showDone(SAY[result]);
       msg.focus({ preventScroll: true });
       return;
     }
-    for (const f of forms) {
-      f.button.disabled = false;
-      f.button.textContent = f.label;
-      f.form.removeAttribute("aria-busy");
-    }
-    fail(SAY[result], result === "bad");
+    clearBusy();
+    fail(SAY[result] || SAY.error, result === "bad");
     input.focus();
   });
 }
 
+// ---------- ask-before demo (no network) ----------
+function askDemo() {
+  const root = document.querySelector("[data-ask]");
+  if (!root) return;
+  const approve = root.querySelector("[data-approve]");
+  const refuse = root.querySelector("[data-refuse]");
+  const reset = root.querySelector("[data-reset]");
+  const result = root.querySelector("[data-result]");
+  const actions = root.querySelector(".ask-actions");
+  if (!approve || !refuse || !reset || !result || !actions) return;
+
+  const choose = (text, kind) => {
+    result.textContent = text;
+    result.classList.toggle("is-clear", kind === "clear");
+    result.classList.toggle("is-sent", kind === "sent");
+    root.classList.toggle("is-clear", kind === "clear");
+    actions.hidden = true;
+    reset.hidden = false;
+    reset.focus();
+  };
+
+  approve.addEventListener("click", () => choose("Approved in this demo. No email was sent.", "sent"));
+  refuse.addEventListener("click", () => choose("Refused. Nothing sent. All clear.", "clear"));
+  reset.addEventListener("click", () => {
+    result.textContent = "";
+    result.classList.remove("is-clear", "is-sent");
+    root.classList.remove("is-clear");
+    actions.hidden = false;
+    reset.hidden = true;
+    approve.focus();
+  });
+}
+
+// ---------- site menu (logo disclosure) ----------
+function siteMenu() {
+  const btn = document.querySelector(".menu-btn");
+  const menu = document.getElementById("site-menu");
+  if (!btn || !menu) return;
+
+  const setOpen = (open, focusBtn) => {
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open && focusBtn) btn.focus();
+  };
+
+  btn.addEventListener("click", () => {
+    setOpen(btn.getAttribute("aria-expanded") !== "true", false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || menu.hidden) return;
+    setOpen(false, true);
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (menu.hidden) return;
+    const t = e.target;
+    if (!(t instanceof Node)) return;
+    if (btn.contains(t) || menu.contains(t)) return;
+    setOpen(false, false);
+  });
+
+  menu.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t instanceof Element && t.closest("a")) setOpen(false, false);
+  });
+}
+
+// Timing copy is "Launching soon. Waitlist first.", in the HTML.
+// Any countdown node is left blank. There is no date to count toward.
+function launchWhen() {
+  document.querySelectorAll("[data-launch-left]").forEach((n) => {
+    n.textContent = "";
+  });
+}
+
+// ---------- quotes: nothing until testimonials.js has real ones ----------
+function quotes() {
+  const root = document.getElementById("quotes");
+  const list = window.TESTIMONIALS;
+  if (!root || !Array.isArray(list)) return;
+  const items = list.filter((item) => {
+    if (!item) return false;
+    const quote = typeof item.quote === "string" ? item.quote.trim() : "";
+    const name = typeof item.name === "string" ? item.name.trim() : "";
+    return quote && name;
+  });
+  if (!items.length) return;
+  const title = document.createElement("h2");
+  title.className = "headline";
+  title.id = "quotes-title";
+  title.textContent = "What people have said";
+  const ol = document.createElement("ol");
+  ol.className = "quote-list";
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    const q = document.createElement("blockquote");
+    q.textContent = item.quote.trim();
+    const by = document.createElement("p");
+    by.className = "quote-by";
+    by.textContent = item.name.trim();
+    li.append(q, by);
+    ol.append(li);
+  });
+  root.append(title, ol);
+  root.setAttribute("aria-labelledby", "quotes-title");
+  root.hidden = false;
+}
+
 // ---------- go ----------
 startUp();
+askDemo();
+siteMenu();
+launchWhen();
+quotes();
 document.querySelectorAll("form.wl").forEach(waitlist);
-if (hasJoined()) showDone(SAY.done);
+if (hasJoined()) {
+  if (isLaunched()) {
+    rememberJoined();
+    for (const f of forms) f.finish(SAY.done);
+  } else {
+    showDone(SAY.done);
+  }
+}
 reveals();
 
 const reactors = new Map();
 document.querySelectorAll("canvas[data-power]").forEach((c) => {
-  reactors.set(c, new Reactor(c, reduce ? 1 : Number(c.dataset.power)));
+  const target = Number(c.dataset.power);
+  const warm = !!c.closest(".peek");
+  const reactor = new Reactor(c, reduce ? 1 : warm ? 0 : target);
+  reactors.set(c, reactor);
+  if (warm && !reduce) reactor.ignite(target, 1500);
 });
 
 if (!reduce) {
   const power = document.querySelector(".power");
-  scenes.push(powerScene(power, reactors.get(power.querySelector("canvas"))));
-  scenes.push(linesScene([...document.querySelectorAll(".lines li")]));
-  scenes.push(wordsScene(document.querySelector(".big")));
-  addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule);
-  frame();
+  const powerCanvas = power && power.querySelector("canvas");
+  if (powerCanvas && reactors.has(powerCanvas)) scenes.push(powerScene(power, reactors.get(powerCanvas)));
+  const lineItems = [...document.querySelectorAll(".lines li")];
+  if (lineItems.length) scenes.push(linesScene(lineItems));
+  const big = document.querySelector(".big");
+  if (big) scenes.push(wordsScene(big));
+  if (scenes.length) {
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    frame();
+  }
 }
