@@ -1,0 +1,48 @@
+/* Friend download. Loaded only by that page. */
+
+.gate {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center;
+  padding: 64px var(--gutter);
+  text-align: center;
+}
+.gate-in { width: 100%; max-width: 440px; }
+.gate-in:has(#ready:not([hidden])) { max-width: 640px; }
+.gate-mark { width: 48px; height: 48px; margin: 0 auto 24px; }
+.gate .lead { max-width: 34ch; margin: 14px auto 0; }
+.gate-label {
+  display: block;
+  margin-top: 36px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.011em;
+}
+.gate .field { width: 100%; margin-top: 8px; text-align: center; }
+.gate .btn { width: 100%; margin-top: 12px; }
+.gate .wl-msg { text-align: center; }
+.gate h2 {
+  margin-top: 36px;
+  font-family: var(--serif);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.gate .guide { text-align: left; }
+.gate .guide h2,
+.gate .guide p,
+.gate .guide .steps { text-align: left; }
+.gate .guide .btn { margin-top: 20px; }
+.gate .dl-note { margin-top: 16px; }
+.gate-noscript { margin-top: 28px; }
+
+@media (max-width: 420px) {
+  .gate { padding: 40px var(--gutter) 48px; justify-content: flex-start; }
+  .gate .btn { min-height: 48px; }
+}
