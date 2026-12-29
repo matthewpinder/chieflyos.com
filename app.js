@@ -228,17 +228,69 @@ function hasJoined() {
 
 // Columns added for the marketing start. Sign-ups still succeed if they
 // are not in the table yet: a missing column comes back as PGRST204.
-const OPTIONAL_COLUMNS = ["utm_medium", "utm_campaign", "referrer", "platform", "build_with_me"];
+const OPTIONAL_COLUMNS = ["utm_medium", "utm_campaign", "referrer", "platform", "build_with_me", "twclid"];
 const PLATFORMS = ["mac", "windows", "both"];
+const ATTR_KEY = "chiefly-attr";
+const ATTR_FIELDS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "twclid"];
+
+function clipField(value, max) {
+  if (!value) return "";
+  return String(value).trim().slice(0, max);
+}
+
+function fieldLimit(name) {
+  return name === "twclid" ? 500 : 200;
+}
+
+function paramsFromUrl() {
+  const row = {};
+  try {
+    const params = new URLSearchParams(location.search);
+    for (const name of ATTR_FIELDS) {
+      const value = clipField(params.get(name), fieldLimit(name));
+      if (value) row[name] = value;
+    }
+  } catch (e) {}
+  return row;
+}
+
+function readStoredAttr() {
+  try {
+    const raw = sessionStorage.getItem(ATTR_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+    const row = {};
+    for (const name of ATTR_FIELDS) {
+      const value = clipField(parsed[name], fieldLimit(name));
+      if (value) row[name] = value;
+    }
+    return row;
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeStoredAttr(row) {
+  try {
+    sessionStorage.setItem(ATTR_KEY, JSON.stringify(row));
+  } catch (e) {}
+}
+
+// Keep campaign tags and the X click id for this visit, so a later page
+// without the query string still attributes the signup. First-party
+// session storage only. Nothing is sent until someone joins.
+function captureLanding() {
+  const fromUrl = paramsFromUrl();
+  if (!Object.keys(fromUrl).length) return;
+  writeStoredAttr({ ...readStoredAttr(), ...fromUrl });
+}
 
 function campaignField(name) {
-  try {
-    const value = new URLSearchParams(location.search).get(name);
-    if (!value) return "";
-    return value.trim().slice(0, 200);
-  } catch (e) {
-    return "";
-  }
+  const fromUrl = paramsFromUrl()[name];
+  if (fromUrl) return fromUrl;
+  const stored = readStoredAttr()[name];
+  return stored ? clipField(stored, fieldLimit(name)) : "";
 }
 
 function taggedField(form, name) {
@@ -266,6 +318,8 @@ function attribution(form) {
     const value = taggedField(form, name);
     if (value) row[name] = value;
   }
+  const clickId = campaignField("twclid");
+  if (clickId) row.twclid = clickId;
   const referrer = referrerField();
   if (referrer) row.referrer = referrer;
   return row;
@@ -602,6 +656,7 @@ function quotes() {
 
 // ---------- go ----------
 startUp();
+captureLanding();
 askDemo();
 siteMenu();
 launchWhen();
