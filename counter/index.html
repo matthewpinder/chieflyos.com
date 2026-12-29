@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Waitlist counter — Chiefly</title>
+  <meta name="description" content="Private waitlist counter.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://lvypvstiaqwjtprhjmdo.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/img/chiefly-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/inter-opsz.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/boot.js"></script>
+  <script src="/counter/counter.js" defer></script>
+</head>
+<body class="counter-page">
+  <a class="skip" href="#counter-title">Skip to counter</a>
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="/" aria-label="Chiefly, home">
+        <img src="/img/chiefly-mark.svg" alt="Chiefly" width="20" height="20">
+        <span>Chiefly</span>
+      </a>
+    </div>
+  </header>
+  <main class="counter">
+    <p class="eyebrow">Private</p>
+    <h1 class="headline" id="counter-title">Waitlist counter</h1>
+    <p class="lead">This page is for the owner. It is not linked from the site.</p>
+
+    <form class="counter-gate" id="counter-gate" novalidate>
+      <label class="wl-label" for="counter-pass">Passphrase</label>
+      <div class="wl-row">
+        <input class="field" id="counter-pass" name="passphrase" type="password" autocomplete="current-password" minlength="12" maxlength="200" required>
+        <button class="btn" type="submit">Open counter</button>
+      </div>
+      <p class="wl-msg" id="counter-msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <section class="counter-board" id="counter-board" hidden>
+      <p class="counter-total"><span id="counter-total">0</span> <span id="counter-total-label">signups</span></p>
+      <h2 class="counter-h">By day (UTC)</h2>
+      <table class="counter-table">
+        <thead><tr><th>Day</th><th>Signups</th></tr></thead>
+        <tbody id="counter-days"></tbody>
+      </table>
+      <h2 class="counter-h">By source</h2>
+      <table class="counter-table">
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Medium</th>
+            <th>Campaign</th>
+            <th>Content</th>
+            <th>X click ids</th>
+            <th>Signups</th>
+          </tr>
+        </thead>
+        <tbody id="counter-sources"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

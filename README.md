@@ -23,17 +23,19 @@ The form posts `{ email, source }` to the `waitlist` table in the Supabase proje
 
 Mac, Windows, or Both is optional and starts with nothing selected. When someone picks one, the row also gets `platform` as `mac`, `windows`, or `both`.
 
-When the page URL has them, the same row also gets `utm_source`, `utm_medium`, `utm_campaign`, and `utm_content`. Each is trimmed to 200 characters. Empty values are left off. The `/paper` form always sends `utm_content` as `paper`, and the `/vision` form always sends `vision`, so a link with a different `utm_content` does not replace that tag. The other three still come from the URL.
+When the landing URL has them, the same row also gets `utm_source`, `utm_medium`, `utm_campaign`, and `utm_content`. Each is trimmed to 200 characters. Empty values are left off. The `/paper` form always sends `utm_content` as `paper`, and the `/vision` form always sends `vision`, so a link with a different `utm_content` does not replace that tag. The other three still come from the landing URL. If the landing URL has `twclid` (the X click id), that value is stored too, trimmed to 500 characters.
+
+Those tags are kept in first-party session storage for the visit, so a signup still records the landing source if the person opens another page on this site first. Nothing is sent until they join.
 
 `referrer` is the site that linked here: origin and path only, trimmed to 500 characters. The query string is dropped, so a token in the referring URL is not stored.
 
-All of those fields are optional. The key in `app.js` is the publishable key. It can only add an email: row-level security allows insert only, so nobody can read, change or delete the list from the browser. The database itself rejects bad emails and duplicates.
+All of those fields are optional. The key in `app.js` is the publishable key. It can only add an email: row-level security allows insert only, so nobody can read, change or delete the list from the browser. Duplicate emails are rejected.
 
-If `utm_medium`, `utm_campaign`, `referrer`, `platform`, or `build_with_me` are not columns yet, PostgREST answers `PGRST204` (or Postgres `42703`). The form drops the missing column and tries again, so the email still saves. `utm_source` and `utm_content` are not dropped; those columns are already there.
+If `utm_medium`, `utm_campaign`, `referrer`, `platform`, `build_with_me`, or `twclid` are not columns yet, PostgREST answers `PGRST204` (or Postgres `42703`). The form drops the missing column and tries again, so the email still saves. `utm_source` and `utm_content` are not dropped; those columns are already there.
 
 `build_with_me` is the optional “Build with me” box. It is sent only when ticked, as boolean `true`. Unticked sends nothing for that field.
 
-To see sign-ups, open that project in the Supabase dashboard, then Table Editor → `waitlist`.
+To see each row, open that project in the Supabase dashboard, then Table Editor → `waitlist`. Totals, signups per day, and signups per campaign tag are on the private counter. See below.
 
 The headline is “All clear.” After a sign-up the page says “You’re on the list. We’ll tell you when it opens.” and offers a button that copies `https://chieflyos.com/?utm_source=referral`. Joining the waitlist does not lock a price.
 
@@ -95,6 +97,53 @@ notify pgrst, 'reload schema';
 
 Existing insert policies cover the new columns. Sign-ups are a direct insert. There is no signup RPC. Nothing else has to change in the dashboard unless a policy or grant lists columns by name. In that case, add `platform` and `build_with_me` and leave the policy insert-only.
 
+## Private signup counter
+
+Signup totals are not shown anywhere on the public site. After the ads SQL below has been run, open `https://chieflyos.com/counter/` and enter the passphrase you set in Supabase. The page shows the total, signups per UTC day, and signups per `utm_source` / `utm_medium` / `utm_campaign` / `utm_content`, plus how many of those rows carried an X click id. It never shows emails.
+
+`/counter/` is unlinked, `noindex`, and disallowed in `robots.txt`. The public key still cannot read the `waitlist` table. The counter calls `waitlist_counter`, which checks the passphrase and returns counts only.
+
+Until that SQL is run, `/counter/` will say the counter is not set up. Dashboard SQL still works as a fallback after `created_at` exists:
+
+```sql
+select count(*) as total from public.waitlist;
+
+select (created_at at time zone 'utc')::date as day, count(*) as signups
+from public.waitlist
+group by 1
+order by 1;
+
+select
+  coalesce(nullif(utm_source, ''), '(none)') as utm_source,
+  coalesce(nullif(utm_medium, ''), '(none)') as utm_medium,
+  coalesce(nullif(utm_campaign, ''), '(none)') as utm_campaign,
+  coalesce(nullif(utm_content, ''), '(none)') as utm_content,
+  count(*) as signups
+from public.waitlist
+group by 1, 2, 3, 4
+order by signups desc;
+```
+
+## SQL to run before the ads test
+
+The site accepts sign-ups either way. Run this once in the Supabase dashboard so signup time, `twclid`, and the private counter exist. Dashboard → SQL Editor → New query → paste the contents of `supabase/migrations/20261229020000_waitlist_ads_counter.sql` → Run. It is safe to run more than once.
+
+Then set the counter passphrase. Replace `YOUR_LONG_PASSPHRASE` with at least 12 characters. Keep it offline. Do not commit it.
+
+```sql
+insert into public.waitlist_counter_auth (id, pass_sha256)
+values (
+  true,
+  encode(sha256(convert_to('YOUR_LONG_PASSPHRASE', 'UTF8')), 'hex')
+)
+on conflict (id) do update
+set pass_sha256 = excluded.pass_sha256;
+```
+
+Rows that were already on the list get `created_at` set to the time you run the migration. Per-day totals before that are not recoverable.
+
+There is no X pixel on this site. First-party campaign tags and the click id are enough to see which ad produced a waitlist signup. An X pixel would send visit and conversion events to X, which can help X optimize delivery, and it would also be a third-party tracker. Leave it off unless you later decide that tradeoff is worth it.
+
 ## Homepage slots
 
 The price section is “Launch prices won’t go back down.” First 100 buyers: Regular $199 / Student $69. After that: Regular $299 / Student $99. The same line appears wherever a price appears. There is no buy button. The waitlist does not reserve the first-100 price.
@@ -121,7 +170,7 @@ Public directory URLs use a trailing slash in canonicals, Open Graph URLs, the s
 
 `launch.js` holds one switch: `LAUNCH`. It is `false`.
 
-`/privacy` is already public. The waitlist collects emails, so the page is linked in the footer and under each form, listed in the sitemap, and allowed to be indexed. Legal review is still recommended before those words are treated as final. The page says last updated October 15, 2026. Removal is `matt@chieflyos.com`.
+`/privacy` is already public. The waitlist collects emails, so the page is linked in the footer and under each form, listed in the sitemap, and allowed to be indexed. Legal review is still recommended before those words are treated as final. The page says effective date December 29, 2026. Removal is `matt@chieflyos.com`.
 
 While `LAUNCH` is false, Download, Welcome, Terms, and Support are built and are not linked from the site. Leave is the same: unlinked, `noindex`, and not in the sitemap. Footer and menu links marked `data-launch-link` (Download, Welcome, Terms, Support, Leave) stay hidden until `launch.js` adds `launched` on the `html` element.
 

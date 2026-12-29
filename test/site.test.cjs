@@ -119,7 +119,7 @@ test("static files keep launch off, trailing slashes, and no seo utm", () => {
     assert.match(sitemap, new RegExp(`<loc>https://chieflyos.com${loc === "/" ? "/" : loc}</loc>`));
   }
   assert.doesNotMatch(sitemap, /\/paper/);
-  assert.doesNotMatch(sitemap, /download|welcome|terms|support|leave|404|proposals|rename|local-chatgpt/);
+  assert.doesNotMatch(sitemap, /download|welcome|terms|support|leave|404|proposals|rename|local-chatgpt|counter/);
   const llms = fs.readFileSync(path.join(ROOT, "llms.txt"), "utf8");
   for (const loc of ["/private-ai-assistant/", "/asks-before-it-acts/", "/ai-assistant-for-students/", "/changelog/"]) {
     assert.match(llms, new RegExp(`https://chieflyos.com${loc}`));
@@ -127,6 +127,7 @@ test("static files keep launch off, trailing slashes, and no seo utm", () => {
   assert.doesNotMatch(llms, /\/paper/);
   const robots = fs.readFileSync(path.join(ROOT, "robots.txt"), "utf8");
   assert.match(robots, /Allow: \//);
+  assert.match(robots, /Disallow: \/counter\//);
   assert.match(robots, /Sitemap: https:\/\/chieflyos.com\/sitemap.xml/);
   const htmlFiles = [];
   const walk = (dir) => {
@@ -146,6 +147,9 @@ test("static files keep launch off, trailing slashes, and no seo utm", () => {
     assert.doesNotMatch(text, /utm_source=seo/, file);
     assert.doesNotMatch(text, /schema.org\/PreOrder/, file);
     assert.doesNotMatch(text, /Coming this December/, file);
+    if (!file.endsWith(`${path.sep}counter${path.sep}index.html`)) {
+      assert.doesNotMatch(text, /id="counter-total"/, file);
+    }
   }
   const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert.doesNotMatch(home, /"offers"/);
@@ -190,6 +194,9 @@ test("homepage demo, forms, copy, and first-screen placement", async (t) => {
     assert.ok(demoTop < 936 * 1.5, `desktop demo heading at ${demoTop}`);
     assert.ok(await page.locator("#email-hero").evaluate((el) => el.getBoundingClientRect().top < 936), "desktop form on first screen");
     assert.match(await page.locator(".hero").innerText(), /Mac and Windows/);
+    assert.match(await page.locator(".hero").innerText(), /Private by default/);
+    assert.match(await page.locator(".hero").innerText(), /asks first/);
+    assert.match(await page.locator(".hero").innerText(), /Cloud only if you choose/);
     assert.match(await page.locator("body").innerText(), /Launching soon/);
     assert.match(await page.locator("body").innerText(), /does not lock in a price|doesn’t lock in a price/);
     assert.equal(await page.locator('label[for="email-hero"]').innerText(), "Email address");
@@ -210,10 +217,14 @@ test("homepage demo, forms, copy, and first-screen placement", async (t) => {
     await page.goto(origin + "/");
     const mobileTop = await page.locator("#boundary-title").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     assert.ok(mobileTop < 844 * 2, `mobile demo heading at ${mobileTop}`);
+    const mobileForm = await page.locator("#email-hero").evaluate((el) => el.getBoundingClientRect().bottom);
+    assert.ok(mobileForm < 844, `mobile form on first screen, bottom ${mobileForm}`);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(origin + "/");
     const smallTop = await page.locator("#boundary-title").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     assert.ok(smallTop < 568 * 2, `small mobile demo heading at ${smallTop}`);
+    const smallForm = await page.locator('form[data-source="hero"] button[type="submit"]').evaluate((el) => el.getBoundingClientRect().bottom);
+    assert.ok(smallForm <= 568, `small mobile join button on first screen, bottom ${smallForm}`);
   });
 });
 
@@ -221,7 +232,7 @@ test("both homepage forms, paper, and vision mock submissions and keep campaign 
   await withBrowser(t, async (browser, origin) => {
     const page = await browser.newPage();
     const posts = await mockWaitlist(page, async () => ({ status: 201 }));
-    await page.goto(origin + "/?utm_source=newsletter&utm_medium=email");
+    await page.goto(origin + "/?utm_source=x&utm_medium=paid&utm_campaign=jan-test&utm_content=a1&twclid=click-a1");
     await page.fill("#email-hero", "Hero.User@Example.com");
     await page.locator('form[data-source="hero"] button[type="submit"]').click();
     await page.locator("#msg-hero").waitFor();
@@ -229,36 +240,54 @@ test("both homepage forms, paper, and vision mock submissions and keep campaign 
     assert.match(await page.locator("#msg-hero").innerText(), /on the list/);
     assert.equal(posts[0].email, "hero.user@example.com");
     assert.equal(posts[0].source, "hero");
-    assert.equal(posts[0].utm_source, "newsletter");
-    assert.equal(posts[0].utm_medium, "email");
+    assert.equal(posts[0].utm_source, "x");
+    assert.equal(posts[0].utm_medium, "paid");
+    assert.equal(posts[0].utm_campaign, "jan-test");
+    assert.equal(posts[0].utm_content, "a1");
+    assert.equal(posts[0].twclid, "click-a1");
 
     await page.goto(origin + "/");
     await page.evaluate(() => localStorage.removeItem("chiefly-joined"));
     await page.reload();
     await page.fill("#email-join", "final@example.com");
     await page.locator('form[data-source="final"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-join").textContent.includes("on the list"));
+    await page.locator("#msg-join").filter({ hasText: "on the list" }).waitFor();
     assert.equal(posts[1].source, "final");
-    assert.equal(posts[1].utm_source, undefined);
+    assert.equal(posts[1].utm_source, "x");
+    assert.equal(posts[1].utm_content, "a1");
+    assert.equal(posts[1].twclid, "click-a1");
+
+    const fresh = await browser.newPage();
+    const freshPosts = await mockWaitlist(fresh, async () => ({ status: 201 }));
+    await fresh.goto(origin + "/");
+    await fresh.fill("#email-hero", "plain@example.com");
+    await fresh.locator('form[data-source="hero"] button[type="submit"]').click();
+    await fresh.locator("#msg-hero").filter({ hasText: "on the list" }).waitFor();
+    assert.equal(freshPosts[0].utm_source, undefined);
+    assert.equal(freshPosts[0].twclid, undefined);
+    await fresh.close();
 
     await page.goto(origin + "/paper/?utm_content=other");
     await page.evaluate(() => localStorage.removeItem("chiefly-joined"));
     await page.reload();
     await page.fill("#email-paper", "paper@example.com");
     await page.locator('form[data-source="paper"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-paper").textContent.includes("on the list"));
+    await page.locator("#msg-paper").filter({ hasText: "on the list" }).waitFor();
     assert.equal(posts[2].source, "paper");
     assert.equal(posts[2].utm_content, "paper");
+    assert.equal(posts[2].utm_source, "x");
+    assert.equal(posts[2].twclid, "click-a1");
 
     await page.goto(origin + "/vision/?utm_content=other");
     await page.evaluate(() => localStorage.removeItem("chiefly-joined"));
     await page.reload();
     await page.fill("#email-vision", "vision@example.com");
     await page.locator('form[data-source="vision"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-vision").textContent.includes("on the list"));
+    await page.locator("#msg-vision").filter({ hasText: "on the list" }).waitFor();
     assert.equal(posts[3].source, "vision");
     assert.equal(posts[3].utm_content, "vision");
-    assert.equal(posts[3].utm_source, undefined);
+    assert.equal(posts[3].utm_source, "x");
+    assert.equal(posts[3].twclid, "click-a1");
   });
 });
 
@@ -275,7 +304,7 @@ test("aria-busy clears on 201, 409, and 503, with retry after failure", async (t
     await page.goto(origin + "/");
     await page.fill("#email-hero", "busy201@example.com");
     await page.locator('form[data-source="hero"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-hero").textContent.includes("on the list"));
+    await page.locator("#msg-hero").filter({ hasText: "on the list" }).waitFor();
     assert.equal(await page.locator('form[data-source="hero"]').getAttribute("aria-busy"), null);
     assert.equal(await page.locator('form[data-source="final"]').getAttribute("aria-busy"), null);
 
@@ -285,7 +314,7 @@ test("aria-busy clears on 201, 409, and 503, with retry after failure", async (t
     await page.reload();
     await page.fill("#email-hero", "busy409@example.com");
     await page.locator('form[data-source="hero"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-hero").textContent.includes("already"));
+    await page.locator("#msg-hero").filter({ hasText: "already" }).waitFor();
     assert.equal(await page.locator('form[data-source="hero"]').getAttribute("aria-busy"), null);
 
     mode = 503;
@@ -294,12 +323,12 @@ test("aria-busy clears on 201, 409, and 503, with retry after failure", async (t
     await page.reload();
     await page.fill("#email-hero", "busy503@example.com");
     await page.locator('form[data-source="hero"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-hero").textContent.includes("try again"));
+    await page.locator("#msg-hero").filter({ hasText: "try again" }).waitFor();
     assert.equal(await page.locator('form[data-source="hero"]').getAttribute("aria-busy"), null);
     assert.equal(await page.locator('form[data-source="hero"] button[type="submit"]').isDisabled(), false);
     mode = 201;
     await page.locator('form[data-source="hero"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-hero").textContent.includes("on the list"));
+    await page.locator("#msg-hero").filter({ hasText: "on the list" }).waitFor();
     assert.equal(await page.locator('form[data-source="hero"]').getAttribute("aria-busy"), null);
   });
 });
@@ -415,8 +444,92 @@ test("denied storage still allows a mocked signup", async (t) => {
     await page.goto(origin + "/");
     await page.fill("#email-hero", "denied@example.com");
     await page.locator('form[data-source="hero"] button[type="submit"]').click();
-    await page.waitForFunction(() => document.querySelector("#msg-hero").textContent.includes("on the list"));
+    await page.locator("#msg-hero").filter({ hasText: "on the list" }).waitFor();
     assert.equal(posts.length, 1);
+    assert.equal(posts[0].utm_source, undefined);
     assert.equal(await page.locator('form[data-source="hero"]').getAttribute("aria-busy"), null);
+  });
+});
+
+test("missing twclid column still saves the signup", async (t) => {
+  await withBrowser(t, async (browser, origin) => {
+    const page = await browser.newPage();
+    const posts = await mockWaitlist(page, async (body) => {
+      if (body.twclid) {
+        return {
+          status: 400,
+          body: { code: "PGRST204", message: "Could not find the 'twclid' column of 'waitlist' in the schema cache" },
+        };
+      }
+      return { status: 201 };
+    });
+    await page.goto(origin + "/?utm_source=x&utm_medium=paid&utm_campaign=jan-test&utm_content=a2&twclid=click-a2");
+    await page.fill("#email-hero", "retry@example.com");
+    await page.locator('form[data-source="hero"] button[type="submit"]').click();
+    await page.locator("#msg-hero").filter({ hasText: "on the list" }).waitFor();
+    assert.equal(posts.length, 2);
+    assert.equal(posts[0].twclid, "click-a2");
+    assert.equal(posts[1].twclid, undefined);
+    assert.equal(posts[1].utm_content, "a2");
+  });
+});
+
+test("private counter stays off public pages and needs the passphrase", async (t) => {
+  await withBrowser(t, async (browser, origin) => {
+    const page = await browser.newPage();
+    await page.goto(origin + "/");
+    assert.equal(await page.locator("#counter-total").count(), 0);
+    assert.doesNotMatch(await page.locator("body").innerText(), /\d+\s+signups/);
+    const homeLinks = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")));
+    assert.equal(homeLinks.some((href) => href && href.includes("/counter")), false);
+
+    await page.goto(origin + "/privacy/");
+    assert.match(await page.locator("body").innerText(), /twclid/);
+    assert.match(await page.locator("body").innerText(), /utm_source/);
+    assert.doesNotMatch(await page.locator("body").innerText(), /\d+\s+signups/);
+
+    const counter = await browser.newPage();
+    await counter.goto(origin + "/counter/");
+    assert.equal(await counter.locator('meta[name="robots"]').getAttribute("content"), "noindex, nofollow");
+    assert.equal(await counter.locator("#counter-board").isHidden(), true);
+    await counter.route("https://lvypvstiaqwjtprhjmdo.supabase.co/**", async (route) => {
+      const req = route.request();
+      if (!req.url().includes("/rpc/waitlist_counter")) return route.abort();
+      const body = req.postDataJSON();
+      if (body.pass !== "correct-horse-battery") {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ message: "not allowed", code: "42501" }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          total: 3,
+          by_day: [{ day: "2026-12-29", count: 3 }],
+          by_source: [{
+            utm_source: "x",
+            utm_medium: "paid",
+            utm_campaign: "jan-test",
+            utm_content: "a1",
+            twclid_present: 1,
+            count: 3,
+          }],
+        }),
+      });
+    });
+    await counter.fill("#counter-pass", "wrong-passphrase");
+    await counter.locator("#counter-gate button[type='submit']").click();
+    await counter.locator("#counter-msg").filter({ hasText: "did not open" }).waitFor();
+    assert.equal(await counter.locator("#counter-board").isHidden(), true);
+    await counter.fill("#counter-pass", "correct-horse-battery");
+    await counter.locator("#counter-gate button[type='submit']").click();
+    await counter.locator("#counter-board").waitFor({ state: "visible" });
+    assert.equal(await counter.locator("#counter-total").innerText(), "3");
+    assert.match(await counter.locator("#counter-sources").innerText(), /jan-test/);
+    assert.match(await counter.locator("#counter-sources").innerText(), /a1/);
+    await counter.close();
   });
 });

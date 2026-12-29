@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /get/
+Disallow: /counter/
 Allow: /
 
 Sitemap: https://chieflyos.com/sitemap.xml
